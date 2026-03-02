@@ -1,0 +1,6 @@
+# 微信公众号文章链接列表
+# 每行一个链接，以 # 开头的行是注释
+# 示例:
+# https://mp.weixin.qq.com/s/xxx1
+# https://mp.weixin.qq.com/s/xxx2
+# https://mp.weixin.qq.com/s/xxx3

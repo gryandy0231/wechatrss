@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>微信公众号文章批量下载器</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        
+        * {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+        
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .progress-bar {
+            transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .fade-enter-active,
+        .fade-leave-active {
+            transition: opacity 0.2s ease;
+        }
+        
+        .fade-enter-from,
+        .fade-leave-to {
+            opacity: 0;
+        }
+        
+        .slide-enter-active,
+        .slide-leave-active {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .slide-enter-from,
+        .slide-leave-to {
+            opacity: 0;
+            transform: translateY(-8px);
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-slate-50">
+    <div id="app">
+        {% raw %}
+        <div class="min-h-screen">
+            <header class="gradient-bg py-12 px-4">
+                <div class="max-w-5xl mx-auto text-center">
+                    <h1 class="text-4xl font-bold text-white mb-3 tracking-tight">
+                        微信公众号文章批量下载器
+                    </h1>
+                    <p class="text-white/80 text-lg">
+                        轻松批量下载公众号文章，一键转换为 Markdown 格式
+                    </p>
+                </div>
+            </header>
+            
+            <main class="max-w-5xl mx-auto px-4 py-8">
+                <div class="grid lg:grid-cols-2 gap-6 mb-8">
+                    <div class="glass-card rounded-2xl shadow-lg overflow-hidden">
+                        <div class="bg-gradient-to-r from-indigo-500 to-purple-500 px-6 py-4">
+                            <div class="flex items-center gap-3">
+                                <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l1.1 1.1"/>
+                                </svg>
+                                <h2 class="text-lg font-semibold text-white">输入文章链接</h2>
+                            </div>
+                        </div>
+                        <div class="p-6">
+                            <div class="mb-4">
+                                <label class="block text-sm font-medium text-slate-700 mb-2">
+                                    每行一个微信公众号文章链接
+                                </label>
+                                <textarea
+                                    v-model="urlsInput"
+                                    placeholder="https://mp.weixin.qq.com/s/xxx1&#10;https://mp.weixin.qq.com/s/xxx2&#10;https://mp.weixin.qq.com/s/xxx3"
+                                    class="w-full h-48 px-4 py-3 text-sm border-2 border-slate-200 rounded-xl focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/20 outline-none resize-none transition-all"
+                                ></textarea>
+                            </div>
+                            <div class="mb-4">
+                                <label class="block text-sm font-medium text-slate-700 mb-2">
+                                    下载格式
+                                </label>
+                                <div class="flex gap-3">
+                                    <label class="flex-1 cursor-pointer">
+                                        <input
+                                            type="radio"
+                                            v-model="selectedFormat"
+                                            value="md"
+                                            class="sr-only"
+                                        >
+                                        <div
+                                            class="flex items-center justify-center gap-2 p-3 border-2 rounded-xl transition-all"
+                                            :class="selectedFormat === 'md'
+                                                ? 'border-indigo-500 bg-indigo-50 text-indigo-700'
+                                                : 'border-slate-200 hover:border-slate-300 text-slate-600'"
+                                        >
+                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                                            </svg>
+                                            <span class="font-medium">Markdown</span>
+                                        </div>
+                                    </label>
+                                    <label class="flex-1 cursor-pointer">
+                                        <input
+                                            type="radio"
+                                            v-model="selectedFormat"
+                                            value="html"
+                                            class="sr-only"
+                                        >
+                                        <div
+                                            class="flex items-center justify-center gap-2 p-3 border-2 rounded-xl transition-all"
+                                            :class="selectedFormat === 'html'
+                                                ? 'border-indigo-500 bg-indigo-50 text-indigo-700'
+                                                : 'border-slate-200 hover:border-slate-300 text-slate-600'"
+                                        >
+                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/>
+                                            </svg>
+                                            <span class="font-medium">HTML</span>
+                                        </div>
+                                    </label>
+                                </div>
+                            </div>
+                            <button
+                                @click="startDownload"
+                                :disabled="isDownloading || !hasUrls"
+                                class="w-full py-3 px-6 bg-gradient-to-r from-indigo-500 to-purple-500 text-white font-semibold rounded-xl hover:from-indigo-600 hover:to-purple-600 focus:ring-4 focus:ring-indigo-500/30 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2"
+                            >
+                                <svg v-if="isDownloading" class="animate-spin w-5 h-5" fill="none" viewBox="0 0 24 24">
+                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                </svg>
+                                <span>{{ isDownloading ? '下载中...' : '开始下载' }}</span>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="glass-card rounded-2xl shadow-lg overflow-hidden">
+                        <div class="bg-gradient-to-r from-cyan-500 to-blue-500 px-6 py-4">
+                            <div class="flex items-center gap-3">
+                                <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                                </svg>
+                                <h2 class="text-lg font-semibold text-white">下载进度</h2>
+                            </div>
+                        </div>
+                        <div class="p-6">
+                            <div class="mb-5">
+                                <div class="h-4 bg-slate-100 rounded-full overflow-hidden">
+                                    <div
+                                        class="progress-bar h-full bg-gradient-to-r from-cyan-500 to-blue-500 rounded-full"
+                                        :style="{ width: progress + '%' }"
+                                    ></div>
+                                </div>
+                                <div class="flex justify-between mt-2 text-sm text-slate-600">
+                                    <span>{{ progress }}%</span>
+                                    <span>{{ current }} / {{ total }}</span>
+                                </div>
+                            </div>
+                            
+                            <div class="grid grid-cols-3 gap-3 mb-5">
+                                <div class="bg-slate-50 rounded-xl p-4 text-center">
+                                    <div class="text-2xl font-bold text-indigo-600">{{ total }}</div>
+                                    <div class="text-xs text-slate-500 mt-1">总计</div>
+                                </div>
+                                <div class="bg-slate-50 rounded-xl p-4 text-center">
+                                    <div class="text-2xl font-bold text-emerald-600">{{ success }}</div>
+                                    <div class="text-xs text-slate-500 mt-1">成功</div>
+                                </div>
+                                <div class="bg-slate-50 rounded-xl p-4 text-center">
+                                    <div class="text-2xl font-bold text-rose-600">{{ failed }}</div>
+                                    <div class="text-xs text-slate-500 mt-1">失败</div>
+                                </div>
+                            </div>
+                            
+                            <div class="bg-slate-900 rounded-xl p-4 h-48 overflow-y-auto">
+                                <div class="space-y-1">
+                                    <div
+                                        v-for="(msg, index) in messages"
+                                        :key="index"
+                                        class="text-sm font-mono"
+                                        :class="{
+                                            'text-emerald-400': msg.includes('✓'),
+                                            'text-rose-400': msg.includes('✗'),
+                                            'text-slate-300': !msg.includes('✓') && !msg.includes('✗')
+                                        }"
+                                    >
+                                        {{ msg }}
+                                    </div>
+                                    <div v-if="messages.length === 0" class="text-slate-500 text-sm">
+                                        等待开始下载...
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="glass-card rounded-2xl shadow-lg overflow-hidden">
+                    <div class="bg-gradient-to-r from-emerald-500 to-teal-500 px-6 py-4 flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/>
+                            </svg>
+                            <h2 class="text-lg font-semibold text-white">已下载的文章</h2>
+                        </div>
+                        <button
+                            @click="refreshArticles"
+                            class="p-2 bg-white/20 hover:bg-white/30 rounded-lg transition-colors"
+                        >
+                            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                            </svg>
+                        </button>
+                    </div>
+                    <div class="p-6">
+                        <div v-if="articles.length === 0" class="text-center py-12">
+                            <svg class="w-16 h-16 text-slate-300 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                            </svg>
+                            <p class="text-slate-500">暂无文章</p>
+                        </div>
+                        <div v-else class="space-y-3">
+                            <div
+                                v-for="article in articles"
+                                :key="article.name"
+                                class="flex items-center justify-between p-4 bg-slate-50 rounded-xl hover:bg-slate-100 transition-colors group"
+                            >
+                                <div class="flex items-center gap-3 min-w-0">
+                                    <div 
+                                        class="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0"
+                                        :class="article.name.endsWith('.html') 
+                                            ? 'bg-gradient-to-br from-orange-400 to-red-500' 
+                                            : 'bg-gradient-to-br from-emerald-400 to-teal-500'"
+                                    >
+                                        <svg v-if="article.name.endsWith('.html')" class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/>
+                                        </svg>
+                                        <svg v-else class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                                        </svg>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <p class="font-medium text-slate-700 truncate">{{ article.name }}</p>
+                                        <p class="text-sm text-slate-500">{{ formatFileSize(article.size) }}</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                                    <a
+                                        :href="'/articles/' + encodeURIComponent(article.name)"
+                                        download
+                                        class="p-2 bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg transition-colors"
+                                    >
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                                        </svg>
+                                    </a>
+                                    <button
+                                        @click="deleteArticle(article.name)"
+                                        class="p-2 bg-rose-500 hover:bg-rose-600 text-white rounded-lg transition-colors"
+                                    >
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                        </svg>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+            
+            <footer class="py-8 text-center text-slate-500 text-sm">
+                <p>仅用于个人学习和研究用途</p>
+            </footer>
+        </div>
+        {% endraw %}
+    </div>
+    
+    <script>
+        const { createApp, ref, computed, onMounted } = Vue;
+        
+        createApp({
+            setup() {
+                const urlsInput = ref('');
+                const selectedFormat = ref('md');
+                const isDownloading = ref(false);
+                const total = ref(0);
+                const current = ref(0);
+                const success = ref(0);
+                const failed = ref(0);
+                const messages = ref([]);
+                const articles = ref([]);
+                let statusInterval = null;
+                
+                const hasUrls = computed(() => {
+                    return urlsInput.value.trim().split('\n').some(url => url.trim());
+                });
+                
+                const progress = computed(() => {
+                    if (total.value === 0) return 0;
+                    return Math.round((current.value / total.value) * 100);
+                });
+                
+                const startDownload = async () => {
+                    const urls = urlsInput.value.split('\n').map(url => url.trim()).filter(url => url);
+                    
+                    if (urls.length === 0) {
+                        return;
+                    }
+                    
+                    isDownloading.value = true;
+                    
+                    try {
+                        const response = await fetch('/api/download', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                            },
+                            body: JSON.stringify({ urls: urls, format: selectedFormat.value })
+                        });
+                        
+                        const data = await response.json();
+                        
+                        if (data.success) {
+                            startStatusPolling();
+                        } else {
+                            alert(data.message || '启动下载失败');
+                            isDownloading.value = false;
+                        }
+                    } catch (error) {
+                        console.error('Error:', error);
+                        alert('启动下载失败，请检查网络连接');
+                        isDownloading.value = false;
+                    }
+                };
+                
+                const startStatusPolling = () => {
+                    if (statusInterval) {
+                        clearInterval(statusInterval);
+                    }
+                    statusInterval = setInterval(fetchStatus, 1000);
+                };
+                
+                const fetchStatus = async () => {
+                    try {
+                        const response = await fetch('/api/status');
+                        const data = await response.json();
+                        
+                        total.value = data.total;
+                        current.value = data.current;
+                        success.value = data.success;
+                        failed.value = data.failed;
+                        messages.value = data.messages;
+                        isDownloading.value = data.is_running;
+                        
+                        if (!data.is_running && statusInterval) {
+                            clearInterval(statusInterval);
+                            statusInterval = null;
+                            refreshArticles();
+                        }
+                    } catch (error) {
+                        console.error('Error fetching status:', error);
+                    }
+                };
+                
+                const refreshArticles = async () => {
+                    try {
+                        const response = await fetch('/api/articles');
+                        articles.value = await response.json();
+                    } catch (error) {
+                        console.error('Error fetching articles:', error);
+                    }
+                };
+                
+                const deleteArticle = async (filename) => {
+                    if (!confirm(`确定要删除 ${filename} 吗？`)) {
+                        return;
+                    }
+                    
+                    try {
+                        const response = await fetch(`/api/articles/${encodeURIComponent(filename)}`, {
+                            method: 'DELETE'
+                        });
+                        const data = await response.json();
+                        
+                        if (data.success) {
+                            refreshArticles();
+                        } else {
+                            alert(data.message || '删除失败');
+                        }
+                    } catch (error) {
+                        console.error('Error deleting article:', error);
+                        alert('删除失败');
+                    }
+                };
+                
+                const formatFileSize = (bytes) => {
+                    if (bytes === 0) return '0 B';
+                    const k = 1024;
+                    const sizes = ['B', 'KB', 'MB', 'GB'];
+                    const i = Math.floor(Math.log(bytes) / Math.log(k));
+                    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+                };
+                
+                onMounted(() => {
+                    refreshArticles();
+                    fetchStatus();
+                });
+                
+                return {
+                    urlsInput,
+                    selectedFormat,
+                    isDownloading,
+                    hasUrls,
+                    progress,
+                    total,
+                    current,
+                    success,
+                    failed,
+                    messages,
+                    articles,
+                    startDownload,
+                    refreshArticles,
+                    deleteArticle,
+                    formatFileSize
+                };
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>
