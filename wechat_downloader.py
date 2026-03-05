@@ -30,9 +30,23 @@ class WeChatArticleDownloader:
             'Accept-Language': 'zh-CN,zh;q=0.9,en;q=0.8',
         })
 
+    def _resolve_sogou_link(self, url):
+        """解析搜狗跳转链接"""
+        try:
+            if 'weixin.sogou.com/link' in url:
+                response = self.session.get(url, timeout=30, allow_redirects=False)
+                if 'Location' in response.headers:
+                    location = response.headers['Location']
+                    if 'mp.weixin.qq.com/s' in location:
+                        return location
+        except Exception as e:
+            print(f"解析搜狗链接失败: {e}")
+        return url
+
     def get_article_info(self, url):
         """获取文章基本信息"""
         try:
+            url = self._resolve_sogou_link(url)
             response = self.session.get(url, timeout=30)
             response.raise_for_status()
             response.encoding = 'utf-8'

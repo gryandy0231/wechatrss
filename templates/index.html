@@ -86,81 +86,227 @@
             <main class="max-w-5xl mx-auto px-4 py-8">
                 <div class="grid lg:grid-cols-2 gap-6 mb-8">
                     <div class="glass-card rounded-2xl shadow-lg overflow-hidden">
-                        <div class="bg-gradient-to-r from-indigo-500 to-purple-500 px-6 py-4">
-                            <div class="flex items-center gap-3">
-                                <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l1.1 1.1"/>
-                                </svg>
-                                <h2 class="text-lg font-semibold text-white">输入文章链接</h2>
-                            </div>
-                        </div>
-                        <div class="p-6">
-                            <div class="mb-4">
-                                <label class="block text-sm font-medium text-slate-700 mb-2">
-                                    每行一个微信公众号文章链接
-                                </label>
-                                <textarea
-                                    v-model="urlsInput"
-                                    placeholder="https://mp.weixin.qq.com/s/xxx1&#10;https://mp.weixin.qq.com/s/xxx2&#10;https://mp.weixin.qq.com/s/xxx3"
-                                    class="w-full h-48 px-4 py-3 text-sm border-2 border-slate-200 rounded-xl focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/20 outline-none resize-none transition-all"
-                                ></textarea>
-                            </div>
-                            <div class="mb-4">
-                                <label class="block text-sm font-medium text-slate-700 mb-2">
-                                    下载格式
-                                </label>
-                                <div class="flex gap-3">
-                                    <label class="flex-1 cursor-pointer">
-                                        <input
-                                            type="radio"
-                                            v-model="selectedFormat"
-                                            value="md"
-                                            class="sr-only"
-                                        >
-                                        <div
-                                            class="flex items-center justify-center gap-2 p-3 border-2 rounded-xl transition-all"
-                                            :class="selectedFormat === 'md'
-                                                ? 'border-indigo-500 bg-indigo-50 text-indigo-700'
-                                                : 'border-slate-200 hover:border-slate-300 text-slate-600'"
-                                        >
-                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                                            </svg>
-                                            <span class="font-medium">Markdown</span>
-                                        </div>
-                                    </label>
-                                    <label class="flex-1 cursor-pointer">
-                                        <input
-                                            type="radio"
-                                            v-model="selectedFormat"
-                                            value="html"
-                                            class="sr-only"
-                                        >
-                                        <div
-                                            class="flex items-center justify-center gap-2 p-3 border-2 rounded-xl transition-all"
-                                            :class="selectedFormat === 'html'
-                                                ? 'border-indigo-500 bg-indigo-50 text-indigo-700'
-                                                : 'border-slate-200 hover:border-slate-300 text-slate-600'"
-                                        >
-                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/>
-                                            </svg>
-                                            <span class="font-medium">HTML</span>
-                                        </div>
-                                    </label>
-                                </div>
-                            </div>
+                        <div class="flex border-b border-slate-200">
                             <button
-                                @click="startDownload"
-                                :disabled="isDownloading || !hasUrls"
-                                class="w-full py-3 px-6 bg-gradient-to-r from-indigo-500 to-purple-500 text-white font-semibold rounded-xl hover:from-indigo-600 hover:to-purple-600 focus:ring-4 focus:ring-indigo-500/30 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2"
+                                @click="activeTab = 'urls'"
+                                :class="activeTab === 'urls'
+                                    ? 'bg-gradient-to-r from-indigo-500 to-purple-500 text-white'
+                                    : 'bg-slate-50 text-slate-600 hover:bg-slate-100'"
+                                class="flex-1 px-6 py-4 font-semibold transition-all"
                             >
-                                <svg v-if="isDownloading" class="animate-spin w-5 h-5" fill="none" viewBox="0 0 24 24">
-                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                                </svg>
-                                <span>{{ isDownloading ? '下载中...' : '开始下载' }}</span>
+                                输入文章链接
                             </button>
+                            <button
+                                @click="activeTab = 'search'"
+                                :class="activeTab === 'search'
+                                    ? 'bg-gradient-to-r from-rose-500 to-orange-500 text-white'
+                                    : 'bg-slate-50 text-slate-600 hover:bg-slate-100'"
+                                class="flex-1 px-6 py-4 font-semibold transition-all"
+                            >
+                                搜索公众号
+                            </button>
+                        </div>
+                        
+                        <div class="p-6">
+                            <div v-if="activeTab === 'urls'">
+                                <div class="mb-4">
+                                    <label class="block text-sm font-medium text-slate-700 mb-2">
+                                        每行一个微信公众号文章链接
+                                    </label>
+                                    <textarea
+                                        v-model="urlsInput"
+                                        placeholder="https://mp.weixin.qq.com/s/xxx1&#10;https://mp.weixin.qq.com/s/xxx2&#10;https://mp.weixin.qq.com/s/xxx3"
+                                        class="w-full h-40 px-4 py-3 text-sm border-2 border-slate-200 rounded-xl focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/20 outline-none resize-none transition-all"
+                                    ></textarea>
+                                </div>
+                                <div class="mb-4">
+                                    <label class="block text-sm font-medium text-slate-700 mb-2">
+                                        下载格式
+                                    </label>
+                                    <div class="flex gap-3">
+                                        <label class="flex-1 cursor-pointer">
+                                            <input
+                                                type="radio"
+                                                v-model="selectedFormat"
+                                                value="md"
+                                                class="sr-only"
+                                            >
+                                            <div
+                                                class="flex items-center justify-center gap-2 p-3 border-2 rounded-xl transition-all"
+                                                :class="selectedFormat === 'md'
+                                                    ? 'border-indigo-500 bg-indigo-50 text-indigo-700'
+                                                    : 'border-slate-200 hover:border-slate-300 text-slate-600'"
+                                            >
+                                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                                                </svg>
+                                                <span class="font-medium">Markdown</span>
+                                            </div>
+                                        </label>
+                                        <label class="flex-1 cursor-pointer">
+                                            <input
+                                                type="radio"
+                                                v-model="selectedFormat"
+                                                value="html"
+                                                class="sr-only"
+                                            >
+                                            <div
+                                                class="flex items-center justify-center gap-2 p-3 border-2 rounded-xl transition-all"
+                                                :class="selectedFormat === 'html'
+                                                    ? 'border-indigo-500 bg-indigo-50 text-indigo-700'
+                                                    : 'border-slate-200 hover:border-slate-300 text-slate-600'"
+                                            >
+                                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/>
+                                                </svg>
+                                                <span class="font-medium">HTML</span>
+                                            </div>
+                                        </label>
+                                    </div>
+                                </div>
+                                <button
+                                    @click="startDownload"
+                                    :disabled="isDownloading || !hasUrls"
+                                    class="w-full py-3 px-6 bg-gradient-to-r from-indigo-500 to-purple-500 text-white font-semibold rounded-xl hover:from-indigo-600 hover:to-purple-600 focus:ring-4 focus:ring-indigo-500/30 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2"
+                                >
+                                    <svg v-if="isDownloading" class="animate-spin w-5 h-5" fill="none" viewBox="0 0 24 24">
+                                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                    </svg>
+                                    <span>{{ isDownloading ? '下载中...' : '开始下载' }}</span>
+                                </button>
+                            </div>
+                            
+                            <div v-if="activeTab === 'search'">
+                                <div class="mb-4">
+                                    <label class="block text-sm font-medium text-slate-700 mb-2">
+                                        输入公众号名称
+                                    </label>
+                                    <div class="flex gap-3">
+                                        <input
+                                            v-model="accountName"
+                                            placeholder="例如：人民日报"
+                                            class="flex-1 px-4 py-3 text-sm border-2 border-slate-200 rounded-xl focus:border-rose-500 focus:ring-4 focus:ring-rose-500/20 outline-none transition-all"
+                                            @keyup.enter="searchArticles"
+                                        >
+                                        <button
+                                            @click="searchArticles"
+                                            :disabled="isSearching || !accountName.trim()"
+                                            class="px-6 py-3 bg-gradient-to-r from-rose-500 to-orange-500 text-white font-semibold rounded-xl hover:from-rose-600 hover:to-orange-600 focus:ring-4 focus:ring-rose-500/30 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                                        >
+                                            <svg v-if="isSearching" class="animate-spin w-5 h-5" fill="none" viewBox="0 0 24 24">
+                                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                            </svg>
+                                            <span v-else>搜索</span>
+                                        </button>
+                                    </div>
+                                </div>
+                                
+                                <div v-if="foundArticles.length > 0" class="mb-4">
+                                    <div class="flex items-center justify-between mb-2">
+                                        <label class="block text-sm font-medium text-slate-700">
+                                            找到 {{ foundArticles.length }} 篇文章
+                                        </label>
+                                        <div class="flex gap-2">
+                                            <button
+                                                @click="selectAllArticles"
+                                                class="text-xs text-rose-500 hover:text-rose-600"
+                                            >
+                                                全选
+                                            </button>
+                                            <button
+                                                @click="deselectAllArticles"
+                                                class="text-xs text-slate-500 hover:text-slate-600"
+                                            >
+                                                取消全选
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div class="bg-slate-50 rounded-xl p-3 max-h-64 overflow-y-auto">
+                                        <div
+                                            v-for="(article, index) in foundArticles"
+                                            :key="index"
+                                            @click="toggleArticleSelection(index)"
+                                            :class="selectedArticleIndices.includes(index)
+                                                ? 'bg-rose-100 border-rose-500'
+                                                : 'bg-white border-slate-200 hover:bg-slate-50'"
+                                            class="p-3 border-2 rounded-xl cursor-pointer transition-all mb-2"
+                                        >
+                                            <div class="flex items-start gap-3">
+                                                <input
+                                                    type="checkbox"
+                                                    :checked="selectedArticleIndices.includes(index)"
+                                                    @click.stop
+                                                    class="mt-1 w-4 h-4 text-rose-600 rounded focus:ring-rose-500"
+                                                >
+                                                <div class="flex-1 min-w-0">
+                                                    <p class="font-medium text-slate-700 text-sm line-clamp-2">{{ article.title }}</p>
+                                                    <p v-if="article.account" class="text-xs text-rose-600 mt-1">{{ article.account }}</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="mb-4">
+                                    <label class="block text-sm font-medium text-slate-700 mb-2">
+                                        下载格式
+                                    </label>
+                                    <div class="flex gap-3">
+                                        <label class="flex-1 cursor-pointer">
+                                            <input
+                                                type="radio"
+                                                v-model="selectedFormat"
+                                                value="md"
+                                                class="sr-only"
+                                            >
+                                            <div
+                                                class="flex items-center justify-center gap-2 p-3 border-2 rounded-xl transition-all"
+                                                :class="selectedFormat === 'md'
+                                                    ? 'border-rose-500 bg-rose-50 text-rose-700'
+                                                    : 'border-slate-200 hover:border-slate-300 text-slate-600'"
+                                            >
+                                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                                                </svg>
+                                                <span class="font-medium">Markdown</span>
+                                            </div>
+                                        </label>
+                                        <label class="flex-1 cursor-pointer">
+                                            <input
+                                                type="radio"
+                                                v-model="selectedFormat"
+                                                value="html"
+                                                class="sr-only"
+                                            >
+                                            <div
+                                                class="flex items-center justify-center gap-2 p-3 border-2 rounded-xl transition-all"
+                                                :class="selectedFormat === 'html'
+                                                    ? 'border-rose-500 bg-rose-50 text-rose-700'
+                                                    : 'border-slate-200 hover:border-slate-300 text-slate-600'"
+                                            >
+                                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/>
+                                                </svg>
+                                                <span class="font-medium">HTML</span>
+                                            </div>
+                                        </label>
+                                    </div>
+                                </div>
+                                
+                                <button
+                                    @click="startDownloadFromSearch"
+                                    :disabled="isDownloading || selectedArticleIndices.length === 0"
+                                    class="w-full py-3 px-6 bg-gradient-to-r from-rose-500 to-orange-500 text-white font-semibold rounded-xl hover:from-rose-600 hover:to-orange-600 focus:ring-4 focus:ring-rose-500/30 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2"
+                                >
+                                    <svg v-if="isDownloading" class="animate-spin w-5 h-5" fill="none" viewBox="0 0 24 24">
+                                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                    </svg>
+                                    <span>{{ isDownloading ? '下载中...' : `下载 ${selectedArticleIndices.length} 篇文章` }}</span>
+                                </button>
+                            </div>
                         </div>
                     </div>
                     
@@ -311,15 +457,20 @@
         
         createApp({
             setup() {
+                const activeTab = ref('urls');
                 const urlsInput = ref('');
+                const accountName = ref('');
                 const selectedFormat = ref('md');
                 const isDownloading = ref(false);
+                const isSearching = ref(false);
                 const total = ref(0);
                 const current = ref(0);
                 const success = ref(0);
                 const failed = ref(0);
                 const messages = ref([]);
                 const articles = ref([]);
+                const foundArticles = ref([]);
+                const selectedArticleIndices = ref([]);
                 let statusInterval = null;
                 
                 const hasUrls = computed(() => {
@@ -432,15 +583,100 @@
                     return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
                 };
                 
+                const searchArticles = async () => {
+                    if (!accountName.value.trim()) return;
+                    
+                    isSearching.value = true;
+                    foundArticles.value = [];
+                    selectedArticleIndices.value = [];
+                    
+                    try {
+                        const response = await fetch('/api/search-articles', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                            },
+                            body: JSON.stringify({ account_name: accountName.value })
+                        });
+                        
+                        const data = await response.json();
+                        
+                        if (data.success) {
+                            foundArticles.value = data.articles || [];
+                            if (foundArticles.value.length === 0) {
+                                alert('未找到相关文章，请尝试其他公众号名称');
+                            }
+                        } else {
+                            alert(data.message || '搜索失败');
+                        }
+                    } catch (error) {
+                        console.error('Error:', error);
+                        alert('搜索失败，请检查网络连接');
+                    } finally {
+                        isSearching.value = false;
+                    }
+                };
+                
+                const toggleArticleSelection = (index) => {
+                    const i = selectedArticleIndices.value.indexOf(index);
+                    if (i > -1) {
+                        selectedArticleIndices.value.splice(i, 1);
+                    } else {
+                        selectedArticleIndices.value.push(index);
+                    }
+                };
+                
+                const selectAllArticles = () => {
+                    selectedArticleIndices.value = foundArticles.value.map((_, index) => index);
+                };
+                
+                const deselectAllArticles = () => {
+                    selectedArticleIndices.value = [];
+                };
+                
+                const startDownloadFromSearch = async () => {
+                    if (selectedArticleIndices.value.length === 0) return;
+                    
+                    const selectedUrls = selectedArticleIndices.value.map(index => foundArticles.value[index].url);
+                    
+                    isDownloading.value = true;
+                    
+                    try {
+                        const response = await fetch('/api/download', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                            },
+                            body: JSON.stringify({ urls: selectedUrls, format: selectedFormat.value })
+                        });
+                        
+                        const data = await response.json();
+                        
+                        if (data.success) {
+                            startStatusPolling();
+                        } else {
+                            alert(data.message || '启动下载失败');
+                            isDownloading.value = false;
+                        }
+                    } catch (error) {
+                        console.error('Error:', error);
+                        alert('启动下载失败，请检查网络连接');
+                        isDownloading.value = false;
+                    }
+                };
+                
                 onMounted(() => {
                     refreshArticles();
                     fetchStatus();
                 });
                 
                 return {
+                    activeTab,
                     urlsInput,
+                    accountName,
                     selectedFormat,
                     isDownloading,
+                    isSearching,
                     hasUrls,
                     progress,
                     total,
@@ -449,7 +685,14 @@
                     failed,
                     messages,
                     articles,
+                    foundArticles,
+                    selectedArticleIndices,
                     startDownload,
+                    searchArticles,
+                    toggleArticleSelection,
+                    selectAllArticles,
+                    deselectAllArticles,
+                    startDownloadFromSearch,
                     refreshArticles,
                     deleteArticle,
                     formatFileSize

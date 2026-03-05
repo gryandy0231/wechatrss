@@ -1,0 +1,8 @@
+{
+  "output_dir": "/Users/gry/Documents/WeChatArticles",
+  "default_format": "html",
+  "rate_limit": {
+    "min_delay": 1,
+    "max_delay": 3
+  }
+}

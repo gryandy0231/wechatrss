@@ -1,0 +1,8 @@
+{
+  "output_dir": "articles",
+  "default_format": "md",
+  "rate_limit": {
+    "min_delay": 1,
+    "max_delay": 3
+  }
+}

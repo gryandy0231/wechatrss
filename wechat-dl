@@ -1,0 +1,13 @@
+#!/bin/bash
+# wechat-dl - 微信公众号文章下载工具 (CLI 版本)
+# 使用项目虚拟环境自动运行
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+VENV_PYTHON="$SCRIPT_DIR/venv/bin/python"
+
+if [ ! -f "$VENV_PYTHON" ]; then
+    echo "错误: 未找到虚拟环境，请先运行: pip install -r requirements.txt"
+    exit 1
+fi
+
+exec "$VENV_PYTHON" "$SCRIPT_DIR/main.py" "$@"

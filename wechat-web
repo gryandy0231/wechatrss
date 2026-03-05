@@ -1,0 +1,19 @@
+#!/bin/bash
+# wechat-web - 微信公众号文章下载工具 (Web 版本)
+# 启动 Flask Web 服务，默认端口 8080
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+VENV_PYTHON="$SCRIPT_DIR/venv/bin/python"
+
+if [ ! -f "$VENV_PYTHON" ]; then
+    echo "错误: 未找到虚拟环境，请先运行: pip install -r requirements.txt"
+    exit 1
+fi
+
+PORT=${1:-8080}
+echo "启动 WeChat RSS Web 服务..."
+echo "访问地址: http://localhost:$PORT"
+echo "按 Ctrl+C 停止服务"
+echo ""
+
+exec "$VENV_PYTHON" "$SCRIPT_DIR/app.py" "$PORT"
