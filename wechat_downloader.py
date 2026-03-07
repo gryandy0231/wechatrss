@@ -33,10 +33,27 @@ class WeChatArticleDownloader:
     def get_article_info(self, url):
         """获取文章基本信息"""
         try:
+            # 1. 首先尝试普通 requests
             response = self.session.get(url, timeout=30)
             response.raise_for_status()
             response.encoding = 'utf-8'
-            soup = BeautifulSoup(response.text, 'lxml')
+            
+            # 2. 检查是否是 xiumius 网站
+            if 'xiumius.cn' in url:
+                return self._get_xiumius_article_info(response.text, url)
+            
+            # 3. 尝试使用 requests-html 获取动态内容
+            from requests_html import HTMLSession
+            html_session = HTMLSession()
+            response = html_session.get(url, timeout=30)
+            response.raise_for_status()
+            
+            # 执行 JavaScript
+            response.html.render(timeout=20)
+            
+            # 获取渲染后的 HTML
+            html_content = response.html.html
+            soup = BeautifulSoup(html_content, 'lxml')
             
             title = self._extract_title(soup)
             author = self._extract_author(soup)
@@ -51,8 +68,175 @@ class WeChatArticleDownloader:
                 'url': url
             }
         except Exception as e:
-            print(f"获取文章信息失败: {e}")
-            return None
+            # 如果所有方法都失败，使用普通 requests 作为最后的尝试
+            try:
+                response = self.session.get(url, timeout=30)
+                response.raise_for_status()
+                response.encoding = 'utf-8'
+                soup = BeautifulSoup(response.text, 'lxml')
+                
+                title = self._extract_title(soup)
+                author = self._extract_author(soup)
+                publish_date = self._extract_publish_date(soup)
+                content = self._extract_content(soup)
+                
+                return {
+                    'title': title,
+                    'author': author,
+                    'publish_date': publish_date,
+                    'content': content,
+                    'url': url
+                }
+            except Exception as e2:
+                print(f"获取文章信息失败: {e2}")
+                return None
+    
+    def _get_xiumius_article_info(self, html_content, url):
+        """获取 xiumius 网站的文章信息"""
+        import json
+        import re
+        
+        # 提取 injectedData
+        injected_data_pattern = r'injectedData\.([a-zA-Z0-9_]+)\s*=\s*JSON\.parse\(decodeURIComponent\(([^)]+)\)\)'
+        matches = re.findall(injected_data_pattern, html_content)
+        
+        injected_data = {}
+        for key, value in matches:
+            try:
+                # 移除引号
+                value = value.strip('"')
+                # 解码
+                import urllib.parse
+                json_str = urllib.parse.unquote(value)
+                injected_data[key] = json.loads(json_str)
+            except Exception:
+                pass
+        
+        # 提取文章信息
+        show_info = injected_data.get('showInfo', {})
+        
+        title = show_info.get('title', '未知标题')
+        author = show_info.get('owner', {}).get('nickname', '未知作者')
+        publish_date = show_info.get('created_at', '')
+        
+        # 处理日期
+        if publish_date:
+            # 转换 ISO 日期格式
+            try:
+                from datetime import datetime
+                date_obj = datetime.fromisoformat(publish_date.replace('Z', '+00:00'))
+                publish_date = date_obj.strftime('%Y-%m-%d')
+            except:
+                publish_date = datetime.now().strftime('%Y-%m-%d')
+        else:
+            publish_date = datetime.now().strftime('%Y-%m-%d')
+        
+        # 尝试获取内容
+        content = ""
+        
+        # 1. 尝试从 show_data_url 获取 JSON 数据
+        show_data_url = show_info.get('show_data_url')
+        if show_data_url:
+            try:
+                # 构建完整 URL
+                if show_data_url.startswith('//'):
+                    show_data_url = 'https:' + show_data_url
+                elif not show_data_url.startswith('http'):
+                    show_data_url = 'https://sd.xiumius.cn' + show_data_url
+                
+                # 添加必要的请求头
+                headers = {
+                    'User-Agent': self.ua.random,
+                    'Accept': 'application/json, text/javascript, */*; q=0.01',
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+                
+                response = self.session.get(show_data_url, headers=headers, timeout=30)
+                response.raise_for_status()
+                show_data = response.json()
+                
+                # 尝试从不同位置提取内容
+                # 检查 cubes 字段
+                if 'cubes' in show_data:
+                    for cube in show_data['cubes']:
+                        # 检查 pages 字段
+                        if 'pages' in cube:
+                            for page in cube['pages']:
+                                # 检查 layers 字段
+                                if 'layers' in page:
+                                    for layer in page['layers']:
+                                        # 检查 _$raHTML 字段，这可能包含渲染后的 HTML
+                                        if '_$raHTML' in layer['_comp']:
+                                            ra_html = layer['_comp']['_$raHTML']
+                                            if ra_html:
+                                                content += ra_html
+                                        
+                                        # 检查 comps 字段
+                                        if 'comps' in layer:
+                                            comps = layer['comps']
+                                            if isinstance(comps, dict) and 'items' in comps:
+                                                for item in comps['items']:
+                                                    # 检查文本和图片内容
+                                                    for key, value in item.items():
+                                                        if key != '_comp' and isinstance(value, dict):
+                                                            # 提取文本内容
+                                                            if 'text' in value and value['text']:
+                                                                text = value['text']
+                                                                content += f'<p>{text}</p>'
+                                                            # 提取图片内容
+                                                            if 'src' in value and value['src']:
+                                                                src = value['src']
+                                                                # 构建完整图片 URL
+                                                                if src.startswith('//'):
+                                                                    src = 'https:' + src
+                                                                content += f'<img src="{src}" alt="图片">'
+                
+                # 检查 pages 字段
+                pages = show_data.get('pages', [])
+                for page in pages:
+                    page_content = page.get('content', '')
+                    if page_content:
+                        content += page_content
+                
+                # 处理内容中的协议相对 URL (//example.com/image.jpg -> https://example.com/image.jpg)
+                if content:
+                    content = re.sub(r'src="//', 'src="https://', content)
+                    content = re.sub(r'href="//', 'href="https://', content)
+                    content = re.sub(r'url\(//', 'url(https://', content)
+                    
+            except Exception as e:
+                print(f"获取 xiumius 内容失败: {e}")
+        
+        # 2. 如果没有内容，使用通用方法
+        if not content:
+            soup = BeautifulSoup(html_content, 'lxml')
+            content = self._extract_content(soup)
+        
+        # 3. 如果仍然没有内容，尝试从多个来源提取封面图片
+        if not content:
+            # 从 show_info 中提取封面图片
+            if 'cover' in show_info:
+                cover_url = show_info['cover']
+                if cover_url:
+                    if cover_url.startswith('//'):
+                        cover_url = 'https:' + cover_url
+                    content = f'<img src="{cover_url}" alt="封面图片">'
+            
+            # 如果还是没有，从 meta 标签提取
+            if not content:
+                soup = BeautifulSoup(html_content, 'lxml')
+                meta_image = soup.find('meta', {'itemprop': 'image'})
+                if meta_image and 'content' in meta_image.attrs:
+                    img_url = meta_image['content']
+                    content = f'<img src="{img_url}" alt="封面图片">'
+        
+        return {
+            'title': title,
+            'author': author,
+            'publish_date': publish_date,
+            'content': content,
+            'url': url
+        }
 
     def _extract_title(self, soup):
         """提取文章标题"""
@@ -81,19 +265,65 @@ class WeChatArticleDownloader:
 
     def _extract_content(self, soup):
         """提取文章正文内容"""
+        # 1. 首先尝试微信公众号的特定结构
         content_div = soup.find('div', id='js_content')
+        
+        # 2. 如果不是微信公众号，尝试通用内容提取
+        if not content_div:
+            # 尝试常见的内容容器类名和标签
+            common_selectors = [
+                'article',
+                '.article-content',
+                '.content',
+                '.post-content',
+                '.article-body',
+                'div[class*="content"]',
+                'div[class*="article"]',
+                'main',
+                '.main-content',
+                '.article'
+            ]
+            
+            for selector in common_selectors:
+                content_div = soup.select_one(selector)
+                if content_div:
+                    break
+        
+        # 3. 如果找到内容容器
         if content_div:
             content_div['style'] = 'visibility: visible !important; opacity: 1 !important;'
             
             # 处理图片：把 data-src 复制到 src
             for img in content_div.find_all('img'):
+                # 处理微信公众号的图片
                 if 'data-src' in img.attrs:
                     img['src'] = img['data-src']
+                # 处理其他网站的图片属性
+                elif 'data-original' in img.attrs:
+                    img['src'] = img['data-original']
+                elif 'data-image' in img.attrs:
+                    img['src'] = img['data-image']
+                elif 'data-srcset' in img.attrs:
+                    # 从 srcset 中提取第一个图片链接
+                    srcset = img['data-srcset']
+                    if srcset:
+                        first_src = srcset.split(',')[0].strip().split(' ')[0]
+                        img['src'] = first_src
                 # 也处理 data-croporisrc 属性
-                if 'data-croporisrc' in img.attrs and 'src' not in img.attrs:
+                elif 'data-croporisrc' in img.attrs and 'src' not in img.attrs:
                     img['src'] = img['data-croporisrc']
             
             return str(content_div)
+        
+        # 4. 如果还是找不到，尝试提取所有段落
+        paragraphs = soup.find_all(['p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'li'])
+        if paragraphs:
+            content = '<div class="content">'
+            for p in paragraphs:
+                content += str(p)
+            content += '</div>'
+            return content
+        
         return ""
 
     def html_to_markdown(self, html_content):

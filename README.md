@@ -9,7 +9,10 @@
 - ✅ 支持 HTML 格式保存，保留原文样式
 - ✅ 完美处理图文内容，图片正常显示
 - ✅ 保留文章标题、作者、发布日期等元数据
-- ✅ 支持从文件批量读取文章链接
+- ✅ 支持从文件批量读取文章链接（支持 .txt 和 .md 文件）
+- ✅ 支持 Markdown 链接格式解析
+- ✅ 支持任意网站链接，不限于微信公众号
+- ✅ 支持自定义输出目录和文件格式
 - ✅ 随机延迟，避免请求过于频繁
 - ✅ 提供友好的 Web 用户界面（Vue + Tailwind CSS）
 - ✅ 实时显示下载进度和状态
@@ -90,24 +93,56 @@ python main.py -u "url1" -u "url2" -u "url3"
 
 #### 3. 从文件读取链接批量下载
 
-先创建一个文本文件（如 `urls.txt`），每行一个文章链接：
+支持 `.txt` 和 `.md` 文件格式：
 
+**文本文件格式（urls.txt）：**
 ```
 https://mp.weixin.qq.com/s/xxx1
 https://mp.weixin.qq.com/s/xxx2
 https://mp.weixin.qq.com/s/xxx3
 ```
 
-然后运行：
+**Markdown 文件格式（articles.md）：**
+```markdown
+# 我的收藏文章
 
-```bash
-python main.py -f urls.txt
+## 技术类
+- [微信文章1](https://mp.weixin.qq.com/s/xxx1)
+- [微信文章2](https://mp.weixin.qq.com/s/xxx2)
+
+## 其他网站
+- [社区活动](https://d.xiumius.cn/board/v5/5qqrv/685644628?share_depth=2)
+- [百度](https://www.baidu.com)
+
+## 混合格式
+https://mp.weixin.qq.com/s/xxx3
+https://d.xiumius.cn/board/v5/5qqrv/685644628?share_depth=2
 ```
 
-#### 4. 指定输出目录
+运行命令：
+```bash
+python main.py -f urls.txt
+python main.py -f articles.md
+```
+
+#### 4. 指定输出目录和文件格式
 
 ```bash
+# 指定输出目录
 python main.py -u "url" -o my_articles
+
+# 指定文件格式（md 或 html）
+python main.py -u "url" -t html
+
+# 同时指定目录和格式
+python main.py -f articles.md -o ./downloads -t html
+```
+
+#### 5. 混合使用参数
+
+```bash
+# 同时使用 URL 和文件
+python main.py -u "url1" -f urls.txt -o my_articles -t html
 ```
 
 ## 输出格式
@@ -180,6 +215,17 @@ Flask Web 应用，提供 RESTful API：
 
 命令行程序入口，使用 argparse 处理参数。
 
+**支持的参数：**
+- `-u, --url` - 微信公众号文章链接（可多次指定）
+- `-f, --file` - 包含文章链接的文件路径（支持 .txt 和 .md 文件）
+- `-o, --output` - 输出目录（默认: articles）
+- `-t, --type` - 下载文件格式：md 或 html（默认: md）
+
+**功能特性：**
+- 自动识别 Markdown 文件中的链接格式（`[文本](链接)`）
+- 支持纯文本链接和 Markdown 链接混合
+- 自动过滤非微信公众号链接
+
 ## 依赖库
 
 - **requests** - HTTP 请求
@@ -225,6 +271,15 @@ A: 目前需要分别下载两次，先选择 Markdown 下载，再选择 HTML �
 - 保持函数简洁，单一职责
 
 ## 更新日志
+
+### v1.1.0 (2026-03-03)
+
+- ✨ 新增支持 Markdown 文件格式读取链接
+- ✨ 新增支持 Markdown 链接格式解析 `[文本](链接)`
+- ✨ 新增 `-t/--type` 参数，支持选择下载格式（md/html）
+- ✨ 新增 `-o/--output` 参数，支持自定义输出目录
+- ✨ 增强 URL 解析功能，支持任意网站链接（不限于微信公众号）
+- 📝 更新文档，添加详细使用示例
 
 ### v1.0.0 (2026-03-03)
 

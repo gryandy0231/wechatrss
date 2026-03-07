@@ -4,20 +4,28 @@
 """
 
 import sys
+import re
 import argparse
 from pathlib import Path
 from wechat_downloader import WeChatArticleDownloader
 
 
 def read_urls_from_file(file_path):
-    """从文件中读取文章链接"""
+    """从文件中读取文章链接，支持普通文本文件和 Markdown 文件"""
     urls = []
     try:
         with open(file_path, 'r', encoding='utf-8') as f:
-            for line in f:
-                line = line.strip()
-                if line and not line.startswith('#'):
-                    urls.append(line)
+            content = f.read()
+        
+        # 提取所有 URL，支持 Markdown 链接格式 [text](url) 和纯 URL
+        url_pattern = r'(?:\[.*?\]\()?((?:https?://)[^\s\)]+)(?:\))?'
+        matches = re.findall(url_pattern, content)
+        
+        for url in matches:
+            url = url.strip()
+            if url:
+                urls.append(url)
+        
         return urls
     except Exception as e:
         print(f"读取文件失败: {e}")
@@ -36,11 +44,16 @@ def main():
   2. 批量下载多篇文章:
      python main.py -u "url1" -u "url2" -u "url3"
   
-  3. 从文件读取链接批量下载:
+  3. 从文件读取链接批量下载 (支持 .txt 和 .md 文件):
      python main.py -f urls.txt
+     python main.py -f articles.md
   
   4. 指定输出目录:
      python main.py -u "url" -o my_articles
+  
+  5. 指定下载格式 (md 或 html):
+     python main.py -u "url" -t html
+     python main.py -u "url" -t md
         """
     )
     
@@ -52,13 +65,20 @@ def main():
     
     parser.add_argument(
         '-f', '--file',
-        help='包含文章链接的文件路径 (每行一个链接)'
+        help='包含文章链接的文件路径 (支持 .txt 和 .md 文件)'
     )
     
     parser.add_argument(
         '-o', '--output',
         default='articles',
         help='输出目录 (默认: articles)'
+    )
+    
+    parser.add_argument(
+        '-t', '--type',
+        choices=['md', 'html'],
+        default='md',
+        help='下载文件格式 (默认: md)'
     )
     
     args = parser.parse_args()
@@ -79,10 +99,11 @@ def main():
     
     print(f"准备下载 {len(urls)} 篇文章...")
     print(f"输出目录: {args.output}")
+    print(f"文件格式: {args.type}")
     print("-" * 50)
     
     downloader = WeChatArticleDownloader(output_dir=args.output)
-    success_count = downloader.download_articles(urls)
+    success_count = downloader.download_articles(urls, format=args.type)
     
     print("\n" + "=" * 50)
     print(f"任务结束: 成功 {success_count} 篇, 失败 {len(urls) - success_count} 篇")
